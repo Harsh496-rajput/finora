@@ -64,7 +64,7 @@ def test_category_grouping_reclassification_and_deletion(page):
     p.select_option(".item select", "Income")
     assert read(p, "#categories strong") == ["Balance: -40.00", "Balance: 600.20"]
     confirm(p)
-    p.click(".item button")
+    p.get_by_role("button", name="Delete").click()
     p.reload()
     assert read(p, "#categories strong") == ["Balance: -40.00", "Balance: 500.00"]
 
@@ -79,3 +79,19 @@ def test_account_totals_are_independent_of_search_and_persist(page):
     assert read(page, ".stats strong") == expected
     page.reload()
     assert read(page, ".stats strong") == expected
+
+
+def test_amount_correction_updates_category_and_balance(page):
+    add(page, "Taxi", "190", "Travel", "Expense")
+    page.click("text=Edit amount")
+    page.fill(".item input", "-50")
+    page.click("text=Save")
+    assert page.locator(".item input:invalid").count() == 1
+    page.click("text=Cancel")
+    assert read(page, ".stats strong")[-1] == "-190.00"
+    page.click("text=Edit amount")
+    page.fill(".item input", "19.50")
+    page.press(".item input", "Enter")
+    page.reload()
+    assert read(page, ".stats strong") == ["1", "0.00", "19.50", "-19.50"]
+    assert read(page, "#categories strong") == ["Balance: -19.50"]
